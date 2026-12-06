@@ -1,6 +1,11 @@
 name: Crossover Edge - Single File APK Builder
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/main.yml'
   workflow_dispatch:
 
 permissions:
@@ -1184,4 +1189,4 @@ jobs:
           6OjGpXnlkKhcmuxudTPZfG/xkidx+4bB0HC8UOlv7DTXnlBzm8NAo1NXVDJipxR1DKgCsbVArcAtAmKlX9UFQOytMMYouDXhcQ1E
           nbwTNovicGcxGZBoe9WEiju9cXlhjmWpz7nk2bHCyMLFrAOvkbcSjzkKaGS8rJCE4C2tKbuKuIiLIPBta8zW1gsuUC/fDhTNBQ20
           coNgYowtlUWN/9V5fdsoqn6UWqgdUAU1Q/UTZ2x5Jsw7j5N4vpprvS8OQiOM75HLS2dYPAXH59JyrUaJmaHytHCHTX3Pk+7I2+7F
-          WFROOpJXW8lBbV19yXBtZx6iWDBqI4jdYJV0NCNYejrSc6AXoQ4+9hVVp4+dFoV66ra2zRp8xv5+hr0cB3
+         
