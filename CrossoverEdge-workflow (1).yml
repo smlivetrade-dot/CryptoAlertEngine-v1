@@ -1,0 +1,177 @@
+name: Crossover Edge Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Extract and verify the source package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP=CrossoverEdge-source.zip
+          if [ ! -s "$ZIP" ]; then
+            echo "::error title=Source package missing::Upload CrossoverEdge-source.zip to the repository root (same level as the .github folder)."
+            exit 1
+          fi
+          ACTUAL=$(sha256sum "$ZIP" | cut -d' ' -f1)
+          echo "Found $ZIP sha256=$ACTUAL"
+          if [ "$ACTUAL" != "073cfdd1d8e2aaf1468725df5ea726c51f390d6eedc968bfec760393848a5458" ]; then
+            echo "::error title=Source package mismatch::The uploaded zip is not the one this workflow expects (expected 073cfdd1d8e2aaf1468725df5ea726c51f390d6eedc968bfec760393848a5458, got $ACTUAL). Upload the matching CrossoverEdge-source.zip again."
+            exit 1
+          fi
+          unzip -oq "$ZIP" -d .
+          test -f app/build.gradle.kts
+          echo "CE_BUILD_MARKER=CE-20261015-R37 files=$(unzip -Z1 "$ZIP" | wc -l)"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Install stable debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          cat > /tmp/crossover-edge-debug.keystore.b64 <<'EOF'
+          /u3+7QAAAAIAAAABAAAAAQAPYW5kcm9pZGRlYnVna2V5AAABoST6qeQAAAT/MIIE+zAMBgorBgEE
+          ASoCEQEBBIIE6cmPZJaX5O7vhbm2Kv9mvaDuOnybAEsQNblWzksIO8VHBVDmQevfhwcvRGWdQYer
+          yv4pC2O810wzyMxjtQEOu3/vBknAsIkiacDGcJA96qZm83W4TqfxRu3+BoVLL2HqM5Tqz0jIIgTJ
+          b+zWrZ3ljYpb7LyS66bwb34kD+N1B4JICdRpT6YQe4Wzhn+CzHwy3LEfgMWb1VGaPsqounlOBk0B
+          4CKsyOdFzdZnc5ilH/1CmekpKmwSSTiYjmDsawMSNQyatj9fLR27vcU7LoFr4t1HCoSIp6Lfeoar
+          4kzS10ESxfyAbGrafCl5ryIruDVY56uobM7LxRGpLFrSgn6P+CT+2YjAThh1cTjQVG0CPMasRv3Z
+          4SLKHgXqYI1UhJoWl8shepCSZeNkPeEdDfLuxRVxVTeHJt7/+UqOJCm0L7JqQ+pCyEbunN4bg5dv
+          zrpY9zbStpJyH532TI9kkzq/l/YDbTfazZ+RcNIGlXoLZ7gdrx3l96cUcAP5f6gILIDdxMjTKycG
+          gZ4iIIfTPUzWaJrEg4u5nu7oQNgNYrxVSOp/U7qNBNRjmGVRPCjNRuPvfr+erq/+2lmFvX7R67Pg
+          JhrgQhNkQ3Pne72R+KsaH9ULZxxcLjEUCMELEWCVM3gAk6NmQ1Iqoy+gJRoLuz3Yz3O5ncg2Axw+
+          bbP/j/Y0v2uR4LdaITtKj7wNJV0pllBoVO9HSofrs6dk6dGx1cTYxgy00pBayFbJ5GdHwma+SHXY
+          bSDKHSNAM9mj6H87pdn1hSStCcMGkXSZvg2rLTPFiRitYRN36PQcl7mzZKzm1uHqxhXdUKQyiabF
+          zPfAhCVsooVYm7Ypu0CMfZiqk8cvcPfz78seqbgoCtDHPL8Nowt/8YBcppLptzy3zzXqKcg2bXgV
+          XUwObLgc5Am4t9DnknSCgiicZ1w9yv2dg711tVATGHuGrGq/hKhCeEPj7/8Hpqfoqc+d/euZXax0
+          32aCxxcr3fKo7iIlQyIZ+8m3fHIAscrm/krRksifSh4PO7JIcvFeQPrAW9lOduqolh91X0Htf9pk
+          7ujSCRUe3JiBFWd5dSq8v45j0CdRsiTQO/+8oAgrOit2SVmV3s6QGx85GqW7Qt0jouEQZXgXOgxQ
+          YouSH3RMnO/Sd83JvsYBzwrv521qjPibg9h5i9hxjaRHV5IcZjGXRkMnrotf65Z0KOYUrQYyrs0/
+          Ihq5rYXq1D0+b+i2Az9Nvxspgfy0sNN7LUmh1imsPAZxrjVVp3lnEGFt0h9RratNSomNseDqWcQl
+          5/mqy5v8eoCmPgAy841UK4nDqZccqEcGBTPSnY3VzysmEDb+upbSlj4b2/liez6m7AF/3fCe5fVL
+          4897N78xCTwFGyJBFzsp6xz57NYA+BoWR0oHmXZllopP4fQeo3dr/JdpwXj/fWkIspgdo/ya5y9o
+          tC+iz+YQZ2xJv7gKTk1OlVBLldmX4yiufASdMxj30D6JXb9cYXEYz292aDg802cwDhEfk+vz0qfG
+          COB3A1lo0DDLo1riqo6Zf2Gk9t6+rwByw77KXmUwyPzGwjc82OnUVq/ZwaAzezHoP8CO983rDWW1
+          nRXJYhAQSGMbgj2cFEQi/WDWgf4okyzYx8iEhb+p4rwdttFtZFiiSYSSIl403bRzKQEcjJ8TSpd3
+          yea7SLesJhHO/Y+KNgAAAAEABVguNTA5AAADGDCCAxQwggH8oAMCAQICCQCZfmupgHuj2zANBgkq
+          hkiG9w0BAQwFADA3MQswCQYDVQQGEwJVUzEQMA4GA1UEChMHQW5kcm9pZDEWMBQGA1UEAxMNQW5k
+          cm9pZCBEZWJ1ZzAgFw0yNjEwMTAwODQyNDlaGA8yMTI2MDkxNjA4NDI0OVowNzELMAkGA1UEBhMC
+          VVMxEDAOBgNVBAoTB0FuZHJvaWQxFjAUBgNVBAMTDUFuZHJvaWQgRGVidWcwggEiMA0GCSqGSIb3
+          DQEBAQUAA4IBDwAwggEKAoIBAQC5LGUhk69PELdNbN8k9kBZxRj8LnAayS31xv/nLq4Frx6a8c6P
+          vg7zJcIfP7hcITy5Zy67Sp5+EwpPiJTPktk5GY8kbgpUy4z2M/tXJJx3RUnrrSzW984M/Rj5h9s7
+          4vjjV2A98HDm2ZMh7IWfwgLtBRjs3xVcFsSMjC0POFGZzGSpk4oRJ3OiICKnUHUF8ivUIp2C96/v
+          nRlLGk3mkGD6p1jcO87yM/cHdycVVXSogZOdA/MzAGFiq2XduBKltDvU+x+RgQkgg4B/LTv38tlT
+          zRZI9rDVgADPXv+8wD8i0/+0OpW6h6KUM4f632VKbAb4h2XamIMNOTCqSG3ZAYY7AgMBAAGjITAf
+          MB0GA1UdDgQWBBSbvGVpgPpubC5YxPsv3IEQN9S8LjANBgkqhkiG9w0BAQwFAAOCAQEAs7oupFhX
+          11hHhJrC6N+uk/bky9hUOe9sA9Hj+p9KGXm0z377Ipl4kI3I5SgRkoNzrGcXMUOZxqbjMuRwswZ1
+          c04OTIOsMA3w0XjkoAbKoJv5GpQFlLHF+0lGz0yyZL+wB7tSSQi5thOFLoFRlBXd/twjO/fQGaO6
+          FcjsG1bGSajSS3itsJKt0X0QMTIm7CC/G5R6V1/5R+lJ3WhP/DDyaZt9ejJL/IqVgCMc3p7qOg0h
+          TMhYPVqwaDuvI7+YGa6OWclz91JHvy9INaqGZOnzQztotzz2YFDnuln2PjzFMF0MLLP8BfXkgC7N
+          wpgQ3d34xds5U9FiRVofoDmzV4vhlvQtHbo1xeBlSYamggzGXZ1xPYDQ
+          EOF
+          base64 -d /tmp/crossover-edge-debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android | grep -q androiddebugkey
+
+      - name: Build debug APK
+        shell: bash
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          java -version
+          gradle --version
+          gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Run unit tests (reported; a failing test does not block the APK)
+        id: unit_tests
+        continue-on-error: true
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Flag failing unit tests
+        if: ${{ steps.unit_tests.outcome == 'failure' }}
+        shell: bash
+        run: echo "::warning title=Unit tests failed::The APK was built, but at least one unit test failed. Open the 'Run unit tests' step and the uploaded reports."
+
+      - name: Upload test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: CrossoverEdge-build-reports
+          path: |
+            app/build/reports/**
+            app/build/test-results/**
+          if-no-files-found: warn
+
+      - name: Verify the APK and write the build summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ls -la app/build/outputs/apk/debug/ || true
+          test -s "$APK"
+          SIZE=$(stat -c %s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          {
+            echo "### Crossover Edge debug APK"
+            echo ""
+            echo "- File: app-debug.apk ($SIZE bytes)"
+            echo "- SHA-256: $SHA"
+            echo "- Artifact: CrossoverEdge-debug-run-${{ github.run_number }} (open this run's Summary page and scroll to the bottom, section Artifacts)"
+            echo "- Release: build-${{ github.run_number }} on the repository's Releases page (easiest on a phone)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Crossover Edge debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: CrossoverEdge-debug-run-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Publish the APK as a GitHub Release (easy phone download)
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "build-${{ github.run_number }}" "app/build/outputs/apk/debug/app-debug.apk#CrossoverEdge-debug.apk" \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Crossover Edge build ${{ github.run_number }}" \
+            --notes "Debug APK from workflow run ${{ github.run_number }}. Install it over the existing app: settings and keys are kept." \
+            --prerelease
