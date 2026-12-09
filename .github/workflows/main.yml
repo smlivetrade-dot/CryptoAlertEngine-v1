@@ -19,13 +19,17 @@ jobs:
     name: Build, verify and upload latest installable APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
-
     steps:
-      - name: Restore the complete Android app embedded in this YAML
+      - name: Initialize embedded source archive
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/crossover-edge-source.zip.b64" <<'CROSSOVER_EDGE_SOURCE_B64'
+          : > "$RUNNER_TEMP/crossover-edge-source.zip.b64"
+      - name: Embed source archive part 1 of 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/crossover-edge-source.zip.b64" <<'CROSSOVER_EDGE_CHUNK_00'
           UEsDBBQAAAAIAKQwiV1OcmGJUAAAAF8AAAAKAAAALmdpdGlnbm9yZS3IMQ6AMAgAwJ2nOMAfjLNLH2CwJYYELUE0fb6L2+XwCG4m
           BKhNmGBCPQ2sVzb06C6RKjfgUraSPQT2R60RsDv9RBkpcbGtnPrK/G8dg+ADUEsDBBQAAAAIAKQwiV3C1UkocwIAACMEAAAHAAAA
           TElDRU5TRVVSzY7aMBC++ylGe2qlaFvtoYfevMEsVpM4csxSjiExxFWIkW2KePvOBNhqpVw8nu/XKaWBwnV2ipax3J+uwR2GBF+6
@@ -386,6 +390,12 @@ jobs:
           hXFMdNxKpzOJtzPiG/Lc6HimdtU8Nc/29o6seCAuh92L9vCjgH9+7YyfPLp5b2ZZznl2cZKGUUyfBW5PrZiQ27OwUtYVyt5KrkjO
           0OL1k3OQFjOrjd64F5sTz+ZC/S+VPyQZ6q9UHtQFtbuEe50Dl41pIAWoKEh/m7qo7RTF0W+qiyEIjnSvw5sapY/GypZKkbKpbuIg
           SgoMKTaERdjeHVQqgIx1GYZF3i0FrGRJIBrDTo/u7RXn3d6Yjl09bV0kdp8pnYraYknmqNEn++Id40j4qPFUPqFtZyQDanyjwIxv
+          CROSSOVER_EDGE_CHUNK_00
+      - name: Embed source archive part 2 of 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/crossover-edge-source.zip.b64" <<'CROSSOVER_EDGE_CHUNK_01'
           NgxAvOX4nP0eqg2n6HYeobfsOCTi+EBH7yO+IBwJXXQqVWMLHOy0A0LirDu67LU/PifKhwd7jJKK3VA3KruJw6i4WDE85wu5q0qm
           JgGSxIaOt9PeqAxAfsv0St83g/3A3icaW8YSR5ElOQJS3qnqkTzeG3cvOufD9kVHjK4uQeYOO/2zp0vc3OGmc3EIUNkH+0WbCIVd
           LKp7xHWPVN2jXeoec91jVfd4EysgxeM5SUqzaD5wBpDlHHGR8y0mWbPouC6dlVYb0ZvrTkBPtYMbdSw8Q3STKcKaTLeFBcZPKayA
@@ -746,6 +756,12 @@ jobs:
           lllefUB9IInag4nvK5DvzVcDcwSfTuFGWg01ZxYHvYKNwYmm+VxzzGmMKGlCFf5y5cwxBwxmYHdGqD3JRmrsOW9szzYZ/ZaQns87
           5LpDwYnccluMzlWiYKJijjhYhf3zc18EMONVsl6RSEE+juwI9XP0tYfrcjqf12tEfZbFNojOi9hHIeydUDT/WQaGu9aofhZGGZ3N
           j10xi6ERJwZ3jv+JVrPDw6ZHzE8YWRCvFup9t6/xOlglZN3fMNpUOP3PzEIjWYmirlvnNfGrLTS2Y1EfISUuSxCLWhPO5xBEQyqy
+          CROSSOVER_EDGE_CHUNK_01
+      - name: Embed source archive part 3 of 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/crossover-edge-source.zip.b64" <<'CROSSOVER_EDGE_CHUNK_02'
           Z3b08zDaH3Lf+RVK/Sv6B5vzJccTl9RAtRzvFHr68ss3V0t3j8Ei8tZjw8UCVIudXl6O8onIGIO+YVXKGcYmg0tUN/fCpW/2fbze
           drD673bnh/uapKfa6YcriWPiU07beB0sWfKa/AVQSwMEFAAAAAgApDCJXfJj3l/oAgAAGggAAD4AAABhcHAvc3JjL21haW4vamF2
           YS9jb20vY3J5cHRvYWxlcnRlbmdpbmUvZW5naW5lL1N0cmF0ZWd5Vmlldy5rdJ1VUW/aMBB+z6+45qFKWEa3PqKWibZUq9SVDlj7
@@ -1106,6 +1122,12 @@ jobs:
           YaDtHU9egEM/TUDIHymdzxytJ8INtoHPGq1OuhQuut7B+cPjoKEAt1GmequE3HIhuUT97l3KunqOcBj7eDqlU/RcGtoSxHvNRraa
           YHYJ+PrYY58xR3T7KRvvubfFe/vQ+xuViKr37T7OVjcYgXcTNRvsAg/y34xDbWxT1q69KoeU5+4Ygzo+ogo62qVrKceLswk+RDeM
           uGzjWqO8iwpEX/+bzZr3bUXI2viucqSNlhHfvaiA9TdAvHB25RAf7AeV3/+FTVp1Jr4hTnrY/7k77gUfeicjVNqMg7e97nB80uuO
+          CROSSOVER_EDGE_CHUNK_02
+      - name: Embed source archive part 4 of 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/crossover-edge-source.zip.b64" <<'CROSSOVER_EDGE_CHUNK_03'
           0T/iokeOyabg0GjVGnIjTd60f7W5rrqbsB27s3VPRd5g6y5cjmPTf0/Q4Jf9t67Vyq/d2K6v8rflbxxXnGWp99FGK8rOYKpxpbg5
           pLnpDYeDIUbYWFyF8Pdn34yGLZJ+ZHNNY13HVLPjvSjCx90GcCjuothBi7cQtBH1X+qZpmzWY5MuWS8+vz4w35Vd4s2Yq/dz72oM
           W88s3Isng826Put6zmasSvPlc3GutQG1gpibKToRWE0r6Ho3k+HdRguhL7cLCaHAnkwjEeduJ3v6R95DFqBh93D2wR5P/Pfau/VG
@@ -1165,12 +1187,4 @@ jobs:
           mNGGFWKQllOKaGB52BKX6RE7qXUGANa85dYZ8I56IqtecnUxee/JtMBD2LIxuf62gjShl1dpfk0Bwk0y4YnQQ3NLOX54E+Nl6xNQ
           cTYT7lkuJieCa5AgF4O/rMLgglYbA6h3SNVfeoaD5x5+rmfQLyv68pDdwcm1EYc7UMJKU0S5BGEwl0yZ9JinAowtwvQgrKFPTtJ5
           8QQCq0vFSA9lgXj2vuqdWKtfv2JZ3qZ6h4MAFtx/ownO3le9Z52EygjvffXtlcuD4Y0ygCqdKwbU/brNB4HuRxG6jkbkB42sCM1K
-          bpV0J9LzcWIh6wlrnhu9GZJa1RKDCbfH+s54be8ya5l1fyN9f43OrOtHTej+/0iHaD/Bygmkm8BcnJgpplVx40NLAelFIqN3/euP
-          70eAaHfE2tjBtfRr0UyFgZvzZQySENUe5bgTmSmCMbvt7NLYkbV4SZ2exXCwySQafDrHCMAC/AnF565r7Z6dGetNU6EmF6YVGewr
-          1kd5GVQChWZB/UetLuNEzpnqLn+hCr8hCHJ5a+et+J9Mw5+RNNegraG8cwVI2URQa4ILCraqK4FWFcCX4Ncj9ypNp5lzd1SVXd+d
-          8dB6TrpQJPOqCqGpB2zjiKxtO5Zla/3MALTbnSH4vUH2H5rlLK8A+wewmfVZzGEPdmnU2/aCeCBQhWiFiguo7LOSCZVMz0bg8yWH
-          i/IT6cvZJFn0MFAPTBhSHp9wCzx+Cq7SxekU5l4OgCcgt2Hox7jnzF16aR1xTW4gkfNoni45QrN8TTjV63AZzrNmi1fDv2Dm+oc2
-          id2aheh1yFShRr0ua49RfCUNv2Aql1tVo97fajQzTNfY9atBYrekAV8Jw65geV4BSfS1gsdOd6+93b22u3vt7+613R2sp9iOH7aD
-          bFZ4N5pZ32NGFHcyaOFVU6GKRW4LsvbKJtpWHyeF4S7pGXIyX4rv6Bm9683DC7gks0ID+cLZwEHi35wBjybaoO+KtxG+YEcC7V5x
-          SplgRAkUlVJGsUXCe6cprO9tIwkAZq5a3kV5BsBM/K5yMgC2N4I3yeSRWa9KHwtORdOdzU5SEYIqfQ0KjhVuNGE8zTbZazoijwkb
-          a1GVlclxmmQH7szDBWu4
+          bpV0J9LzcWIh6wlrnhu9GZJa1RKDCbfH+s54be8ya5l1fyN9f43OrOtHTej
