@@ -1,4 +1,4 @@
-name: Crossover Edge - Self-contained Android APK Build
+name: Crossover Edge - Latest APK Build (Self-Contained)
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Restore embedded app, build and upload APK
+    name: Build, verify and upload latest installable APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -1173,4 +1173,4 @@ jobs:
           id2aheh1yFShRr0ua49RfCUNv2Aql1tVo97fajQzTNfY9atBYrekAV8Jw65geV4BSfS1gsdOd6+93b22u3vt7+613R2sp9iOH7aD
           bFZ4N5pZ32NGFHcyaOFVU6GKRW4LsvbKJtpWHyeF4S7pGXIyX4rv6Bm9683DC7gks0ID+cLZwEHi35wBjybaoO+KtxG+YEcC7V5x
           SplgRAkUlVJGsUXCe6cprO9tIwkAZq5a3kV5BsBM/K5yMgC2N4I3yeSRWa9KHwtORdOdzU5SEYIqfQ0KjhVuNGE8zTbZazoijwkb
-          a1GVlclxmmQH7szDBWu44qlJ7q
+          a1GVlclxmmQH7szDBWu4
