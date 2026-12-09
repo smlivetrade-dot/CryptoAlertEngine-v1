@@ -1,51 +1,27 @@
-name: Crossover Edge - Single File APK Builder
+name: Crossover Edge - Self-contained Android APK Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/main.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: crossover-edge-apk-${{ github.ref }}
+  group: crossover-edge-self-contained-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    name: Build, test and publish CrossoverEdge.apk
+    name: Restore embedded app, build and upload APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
-      - name: Remove the known obsolete duplicate workflow
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          CURRENT_WORKFLOW_PATH="${GITHUB_WORKFLOW_REF#${GITHUB_REPOSITORY}/}"
-          CURRENT_WORKFLOW_PATH="${CURRENT_WORKFLOW_PATH%@*}"
-          if [[ "$CURRENT_WORKFLOW_PATH" != ".github/workflows/main.yml" ]]; then
-            echo "::warning::Upload this file as .github/workflows/main.yml to enable safe cleanup of the old blank.yml duplicate. Current path: $CURRENT_WORKFLOW_PATH"
-            exit 0
-          fi
-          LEGACY_PATH=".github/workflows/blank.yml"
-          if LEGACY_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/$LEGACY_PATH?ref=$GITHUB_REF_NAME" --jq .sha 2>/dev/null)"; then
-            if [[ -n "$LEGACY_SHA" && "$LEGACY_SHA" != "null" ]]; then
-              if gh api --method DELETE "repos/$GITHUB_REPOSITORY/contents/$LEGACY_PATH" \
-                -f message="Remove obsolete duplicate Crossover Edge workflow" \
-                -f sha="$LEGACY_SHA" \
-                -f branch="$GITHUB_REF_NAME" >/dev/null; then
-                echo "Removed obsolete duplicate workflow: $LEGACY_PATH"
-              else
-                echo "::warning::Could not remove blank.yml automatically. Delete .github/workflows/blank.yml manually to stop its future runs."
-              fi
-            fi
-          else
-            echo "No obsolete blank.yml workflow found."
-          fi
-
-      - name: Restore the complete application embedded in this YAML
+      - name: Restore the complete Android app embedded in this YAML
         shell: bash
         run: |
           set -euo pipefail
@@ -1184,4 +1160,17 @@ jobs:
           9XYCp+ciqwVqlTZ6vZPOBy4tsYSxK1jzJODTiMq9D5ZXcCjN1suXFfJ2hZjtuUw8wl2Uy763uEzulpVBkW/vqvDL8dboRfeqFYhU
           I9KMrCm23ozrXr7c6dRFEWosdm2cfMy3QapURSiXuBNwDjoLG4lNjdZmxcI2216F8nRY2S64bns6Tjuv0Zy6E0jU+EYX7wvWGQXa
           Fh0F9fSwdXWxehoiDqk49DzO5ohc6vvlblB2ed2u4CHeLi8kWs5XcYJ5pQe3Tef82v7japeQtpJYs61OcpVEXxasx52x96syz0lk
-          j/2Q+UgUAiflgD9P1Ma9A/IySKTuhqx+zPmddq/OLnpUn5weP4DouM9KPTJEs7FxMgvjORU+itnMiAoM8q
+          j/2Q+UgUAiflgD9P1Ma9A/IySKTuhqx+zPmddq/OLnpUn5weP4DouM9KPTJEs7FxMgvjORU+itnMiAoM8qoqBmm+pMbdZDrGkC4/
+          Amozu63UM4ZYRRfwibsbNIE1eH99gREbxBdwGCoJBH/OtA1JKySUm6+ogScjk4mdX9oUB/HjTmcAoCdVF0ZAZdNnxve1MzaJdk9E
+          mNGGFWKQllOKaGB52BKX6RE7qXUGANa85dYZ8I56IqtecnUxee/JtMBD2LIxuf62gjShl1dpfk0Bwk0y4YnQQ3NLOX54E+Nl6xNQ
+          cTYT7lkuJieCa5AgF4O/rMLgglYbA6h3SNVfeoaD5x5+rmfQLyv68pDdwcm1EYc7UMJKU0S5BGEwl0yZ9JinAowtwvQgrKFPTtJ5
+          8QQCq0vFSA9lgXj2vuqdWKtfv2JZ3qZ6h4MAFtx/ownO3le9Z52EygjvffXtlcuD4Y0ygCqdKwbU/brNB4HuRxG6jkbkB42sCM1K
+          bpV0J9LzcWIh6wlrnhu9GZJa1RKDCbfH+s54be8ya5l1fyN9f43OrOtHTej+/0iHaD/Bygmkm8BcnJgpplVx40NLAelFIqN3/euP
+          70eAaHfE2tjBtfRr0UyFgZvzZQySENUe5bgTmSmCMbvt7NLYkbV4SZ2exXCwySQafDrHCMAC/AnF565r7Z6dGetNU6EmF6YVGewr
+          1kd5GVQChWZB/UetLuNEzpnqLn+hCr8hCHJ5a+et+J9Mw5+RNNegraG8cwVI2URQa4ILCraqK4FWFcCX4Ncj9ypNp5lzd1SVXd+d
+          8dB6TrpQJPOqCqGpB2zjiKxtO5Zla/3MALTbnSH4vUH2H5rlLK8A+wewmfVZzGEPdmnU2/aCeCBQhWiFiguo7LOSCZVMz0bg8yWH
+          i/IT6cvZJFn0MFAPTBhSHp9wCzx+Cq7SxekU5l4OgCcgt2Hox7jnzF16aR1xTW4gkfNoni45QrN8TTjV63AZzrNmi1fDv2Dm+oc2
+          id2aheh1yFShRr0ua49RfCUNv2Aql1tVo97fajQzTNfY9atBYrekAV8Jw65geV4BSfS1gsdOd6+93b22u3vt7+613R2sp9iOH7aD
+          bFZ4N5pZ32NGFHcyaOFVU6GKRW4LsvbKJtpWHyeF4S7pGXIyX4rv6Bm9683DC7gks0ID+cLZwEHi35wBjybaoO+KtxG+YEcC7V5x
+          SplgRAkUlVJGsUXCe6cprO9tIwkAZq5a3kV5BsBM/K5yMgC2N4I3yeSRWa9KHwtORdOdzU5SEYIqfQ0KjhVuNGE8zTbZazoijwkb
+          a1GVlclxmmQH7szDBWu44qlJ7q
