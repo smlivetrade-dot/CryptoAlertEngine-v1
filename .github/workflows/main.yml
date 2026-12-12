@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           SOURCE_ARCHIVE="CrossoverEdge-Scoped-Cooldown-Update-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "b2cca4e59aa938d05c301bab94f8c2e6d9faee275bffa51b1b44fd660c4a679a  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "3fef57eefc9f055c738d26d8631c1379580685c1d5d735ac784953609e5d2e2e  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
           archive = pathlib.Path("CrossoverEdge-Scoped-Cooldown-Update-Source.zip").read_bytes()
