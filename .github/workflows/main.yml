@@ -1,4 +1,4 @@
-name: Crossover Edge - Post-Exit Cooldown APK Build
+name: Crossover Edge - Scoped Cooldowns (In-Place APK Update)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-Post-Exit-Cooldown-Source.zip'
+      - 'CrossoverEdge-Scoped-Cooldown-Update-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-Post-Exit-Cooldown-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-Scoped-Cooldown-Update-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "9a683d4ef634d027d3019733b4607ee6d02b5273a5f53214f4b9cebade3c97b2  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "b2cca4e59aa938d05c301bab94f8c2e6d9faee275bffa51b1b44fd660c4a679a  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-Post-Exit-Cooldown-Source.zip").read_bytes()
-          expected = "9a683d4ef634d027d3019733b4607ee6d02b5273a5f53214f4b9cebade3c97b2"
+          archive = pathlib.Path("CrossoverEdge-Scoped-Cooldown-Update-Source.zip").read_bytes()
+          expected = "3fef57eefc9f055c738d26d8631c1379580685c1d5d735ac784953609e5d2e2e"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -62,11 +62,13 @@ jobs:
               raise SystemExit(f"Missing source files: {sorted(missing)}")
           app_gradle = zf.read("app/build.gradle.kts").decode()
           if 'applicationId = "com.crossoveredge.trader"' not in app_gradle:
-              raise SystemExit("Unexpected Android application ID")
+              raise SystemExit("Unexpected Android application ID; in-place update would not preserve this app's data")
+          if "versionCode = buildStamp" not in app_gradle or "System.currentTimeMillis() / 60_000L" not in app_gradle:
+              raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 207:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 207)")
+          if test_count != 209:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 209)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
@@ -152,17 +154,12 @@ jobs:
           gradle --version
           gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Run unit tests (reported; a failing test does not block APK)
+      - name: Run unit tests (required before APK upload)
         id: unit_tests
-        continue-on-error: true
         shell: bash
         timeout-minutes: 20
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Flag failing unit tests
-        if: ${{ steps.unit_tests.outcome == 'failure' }}
-        shell: bash
-        run: echo "::warning title=Unit tests failed::The APK was built, but at least one unit test failed. Check the uploaded reports."
 
       - name: Upload test reports
         if: ${{ always() }}
@@ -185,8 +182,16 @@ jobs:
           APKSIGNER="$SDK_ROOT/build-tools/35.0.0/apksigner"
           test -x "$AAPT"
           test -x "$APKSIGNER"
-          "$AAPT" dump badging "$APK" | head -n 1
+          BADGING=$("$AAPT" dump badging "$APK")
+          echo "$BADGING" | head -n 1
+          echo "$BADGING" | grep -q "package: name='com.crossoveredge.trader'"
+          VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" | head -n 1)
+          test -n "$VERSION_CODE"
+          test "$VERSION_CODE" -gt 0
           "$APKSIGNER" verify --verbose "$APK"
+          CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' | tr -d ': ')
+          EXPECTED_CERT_SHA256="251fea1c4eac3fcd1c132c3110ee299d0122714eee488e008a0143fc3d9ce845"
+          test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256"
           mkdir -p dist
           cp "$APK" dist/CrossoverEdge.apk
           SIZE=$(stat -c %s dist/CrossoverEdge.apk)
@@ -195,6 +200,9 @@ jobs:
           echo "- Size: $SIZE bytes" >> "$GITHUB_STEP_SUMMARY"
           echo "- SHA-256: $SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "- App ID: com.crossoveredge.trader" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version code: $VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Update signing certificate: verified (matches Build #134)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Install mode: in-place update; do not uninstall the existing app" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload phone-installable APK
         uses: actions/upload-artifact@v7
@@ -215,5 +223,5 @@ jobs:
           gh release create "build-${{ github.run_number }}" "dist/CrossoverEdge.apk#CrossoverEdge.apk" \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Crossover Edge build ${{ github.run_number }}" \
-            --notes "Debug APK from workflow run ${{ github.run_number }}. Install it over the existing app; the stable signing key is retained." \
+            --notes "Debug APK from workflow run ${{ github.run_number }}. Same app ID and signing certificate as Build #134, with an increased version code. Install over the existing app; do not uninstall." \
             --prerelease
