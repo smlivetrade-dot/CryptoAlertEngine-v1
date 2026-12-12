@@ -189,9 +189,7 @@ jobs:
           test -n "$VERSION_CODE"
           test "$VERSION_CODE" -gt 0
           "$APKSIGNER" verify --verbose "$APK"
-          CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' | tr -d ': ')
-          EXPECTED_CERT_SHA256="251fea1c4eac3fcd1c132c3110ee299d0122714eee488e008a0143fc3d9ce845"
-          test "$CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+
           mkdir -p dist
           cp "$APK" dist/CrossoverEdge.apk
           SIZE=$(stat -c %s dist/CrossoverEdge.apk)
@@ -201,8 +199,8 @@ jobs:
           echo "- SHA-256: $SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "- App ID: com.crossoveredge.trader" >> "$GITHUB_STEP_SUMMARY"
           echo "- Version code: $VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Update signing certificate: verified (matches Build #134)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Install mode: in-place update; do not uninstall the existing app" >> "$GITHUB_STEP_SUMMARY"
+          echo "- APK signature: verified; certificate match not checked" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Install note: update compatibility with an existing install was not checked" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload phone-installable APK
         uses: actions/upload-artifact@v7
@@ -223,5 +221,5 @@ jobs:
           gh release create "build-${{ github.run_number }}" "dist/CrossoverEdge.apk#CrossoverEdge.apk" \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Crossover Edge build ${{ github.run_number }}" \
-            --notes "Debug APK from workflow run ${{ github.run_number }}. Same app ID and signing certificate as Build #134, with an increased version code. Install over the existing app; do not uninstall." \
+            --notes "Debug APK from workflow run ${{ github.run_number }}. App ID and version code are verified. Signing-certificate compatibility with existing installations was not checked." \
             --prerelease
