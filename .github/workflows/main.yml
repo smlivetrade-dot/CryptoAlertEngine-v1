@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-Scoped-Cooldown-Update-Source.zip'
+      - 'CrossoverEdge-HALT-Time-Gap-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-Scoped-Cooldown-Update-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-HALT-Time-Gap-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "3fef57eefc9f055c738d26d8631c1379580685c1d5d735ac784953609e5d2e2e  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "c58b39c8eed23f30eeaa125308f5b978bc4a4d246c43b76d3bef44554edf13b3  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-Scoped-Cooldown-Update-Source.zip").read_bytes()
-          expected = "3fef57eefc9f055c738d26d8631c1379580685c1d5d735ac784953609e5d2e2e"
+          archive = pathlib.Path("CrossoverEdge-HALT-Time-Gap-Source.zip").read_bytes()
+          expected = "c58b39c8eed23f30eeaa125308f5b978bc4a4d246c43b76d3bef44554edf13b3"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -67,8 +67,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 209:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 209)")
+          if test_count != 217:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 217)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
@@ -188,7 +188,11 @@ jobs:
           VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" | head -n 1)
           test -n "$VERSION_CODE"
           test "$VERSION_CODE" -gt 0
-          "$APKSIGNER" verify --verbose "$APK"
+          test "$VERSION_CODE" -gt 29951184
+          SIGNATURE_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK")
+          echo "$SIGNATURE_OUTPUT"
+          CERT_SHA=$(echo "$SIGNATURE_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]' | head -n 1)
+          test -n "$CERT_SHA"
 
           mkdir -p dist
           cp "$APK" dist/CrossoverEdge.apk
@@ -199,8 +203,9 @@ jobs:
           echo "- SHA-256: $SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "- App ID: com.crossoveredge.trader" >> "$GITHUB_STEP_SUMMARY"
           echo "- Version code: $VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
-          echo "- APK signature: verified; certificate match not checked" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Install note: update compatibility with an existing install was not checked" >> "$GITHUB_STEP_SUMMARY"
+          echo "- APK signature: verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Signing certificate SHA-256: $CERT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Install note: uninstall the older APK before installing this clean-install build" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload phone-installable APK
         uses: actions/upload-artifact@v7
@@ -212,7 +217,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK as GitHub Release
-        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -221,5 +225,5 @@ jobs:
           gh release create "build-${{ github.run_number }}" "dist/CrossoverEdge.apk#CrossoverEdge.apk" \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Crossover Edge build ${{ github.run_number }}" \
-            --notes "Debug APK from workflow run ${{ github.run_number }}. App ID and version code are verified. Signing-certificate compatibility with existing installations was not checked." \
+            --notes "Debug APK from workflow run ${{ github.run_number }}. App ID, increasing version code and APK signature are verified. Uninstall the previous APK before installing this clean-install build." \
             --prerelease
