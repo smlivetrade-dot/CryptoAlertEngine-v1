@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-HALT-Time-Gap-Source.zip'
+      - 'CrossoverEdge-Pause-Exit-Fix-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-HALT-Time-Gap-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-Pause-Exit-Fix-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "c58b39c8eed23f30eeaa125308f5b978bc4a4d246c43b76d3bef44554edf13b3  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "c52182798e0225aaad336576a49a4c5772e43c418d566bbbb4b5b3eab3d6f4b1  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-HALT-Time-Gap-Source.zip").read_bytes()
-          expected = "c58b39c8eed23f30eeaa125308f5b978bc4a4d246c43b76d3bef44554edf13b3"
+          archive = pathlib.Path("CrossoverEdge-Pause-Exit-Fix-Source.zip").read_bytes()
+          expected = "c52182798e0225aaad336576a49a4c5772e43c418d566bbbb4b5b3eab3d6f4b1"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -67,8 +67,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 217:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 217)")
+          if test_count != 221:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 221)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
