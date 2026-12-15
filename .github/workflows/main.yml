@@ -1,4 +1,4 @@
-name: Crossover Edge - Scoped Cooldowns (In-Place APK Update)
+name: Crossover Edge - Live Exit Protection
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-Pause-Exit-Fix-Source.zip'
+      - 'CrossoverEdge-Live-Exit-Source.zip'
 
 permissions:
   contents: write
@@ -28,19 +28,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-Pause-Exit-Fix-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-Live-Exit-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "c52182798e0225aaad336576a49a4c5772e43c418d566bbbb4b5b3eab3d6f4b1  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "73b88cbd5846f2bedb305e3fb045af6b982ce2d4d953065b334b25485e692cd6  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-Pause-Exit-Fix-Source.zip").read_bytes()
-          expected = "c52182798e0225aaad336576a49a4c5772e43c418d566bbbb4b5b3eab3d6f4b1"
+          archive = pathlib.Path("CrossoverEdge-Live-Exit-Source.zip").read_bytes()
+          expected = "73b88cbd5846f2bedb305e3fb045af6b982ce2d4d953065b334b25485e692cd6"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
           zf = zipfile.ZipFile(io.BytesIO(archive))
           names = zf.namelist()
-          if len(names) != 66 or len(names) != len(set(names)):
+          if len(names) != 68 or len(names) != len(set(names)):
               raise SystemExit(f"Unexpected source file inventory: {len(names)} files")
           for name in names:
               p = pathlib.PurePosixPath(name)
@@ -67,8 +67,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 221:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 221)")
+          if test_count != 226:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 226)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
