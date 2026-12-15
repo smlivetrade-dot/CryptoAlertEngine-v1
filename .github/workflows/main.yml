@@ -1,4 +1,4 @@
-name: Crossover Edge - Live Exit Protection
+name: Crossover Edge - Band Handoff Guard
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-Live-Exit-Source.zip'
+      - 'CrossoverEdge-Band-Handoff-Guard-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-Live-Exit-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-Band-Handoff-Guard-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "73b88cbd5846f2bedb305e3fb045af6b982ce2d4d953065b334b25485e692cd6  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "ca2e2098e18192499ee429e312e98638c28f3d0c11010456d4fedfb52616248f  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-Live-Exit-Source.zip").read_bytes()
-          expected = "73b88cbd5846f2bedb305e3fb045af6b982ce2d4d953065b334b25485e692cd6"
+          archive = pathlib.Path("CrossoverEdge-Band-Handoff-Guard-Source.zip").read_bytes()
+          expected = "ca2e2098e18192499ee429e312e98638c28f3d0c11010456d4fedfb52616248f"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
