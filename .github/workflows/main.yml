@@ -30,11 +30,11 @@ jobs:
           set -euo pipefail
           SOURCE_ARCHIVE="CrossoverEdge-Band-Pause-Fix-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "63b1b88e0046954ce63360a9d2a9d534d89be9710ec52f5227b1554a8b2e6350  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "1de7f0b9ec6ad582e0e4451d4df875ffa5233e0e3eb669708773a6cfc3e2df34  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
           archive = pathlib.Path("CrossoverEdge-Band-Pause-Fix-Source.zip").read_bytes()
-          expected = "63b1b88e0046954ce63360a9d2a9d534d89be9710ec52f5227b1554a8b2e6350"
+          expected = "1de7f0b9ec6ad582e0e4451d4df875ffa5233e0e3eb669708773a6cfc3e2df34"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -142,8 +142,10 @@ jobs:
           TMhYPVqwaDuvI7+YGa6OWclz91JHvy9INaqGZOnzQztotzz2YFDnuln2PjzFMF0MLLP8BfXkgC7N
           wpgQ3d34xds5U9FiRVofoDmzV4vhlvQtHbo1xeBlSYamggzGXZ1xPYDQ
           KEY_EOF
-          base64 -d /tmp/crossover-edge-debug.keystore.b64 > "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android | grep -q androiddebugkey
+          base64 -d /tmp/crossover-edge-debug.keystore.b64 > /tmp/crossover-edge-debug.keystore
+          cp /tmp/crossover-edge-debug.keystore "$HOME/.android/debug.keystore"
+          echo "CROSSOVER_DEBUG_KEYSTORE=/tmp/crossover-edge-debug.keystore" >> "$GITHUB_ENV"
+          keytool -list -keystore /tmp/crossover-edge-debug.keystore -storepass android | grep -q androiddebugkey
 
       - name: Build debug APK
         shell: bash
@@ -193,6 +195,11 @@ jobs:
           echo "$SIGNATURE_OUTPUT"
           CERT_SHA=$(echo "$SIGNATURE_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]' | head -n 1)
           test -n "$CERT_SHA"
+          EXPECTED_CERT_SHA="251fea1c4eac3fcd1c132c3110ee299d0122714eee488e008a0143fc3d9ce845"
+          if [ "$CERT_SHA" != "$EXPECTED_CERT_SHA" ]; then
+            echo "Signing certificate mismatch: $CERT_SHA != $EXPECTED_CERT_SHA"
+            exit 1
+          fi
 
           mkdir -p dist
           cp "$APK" dist/CrossoverEdge.apk
@@ -205,7 +212,7 @@ jobs:
           echo "- Version code: $VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
           echo "- APK signature: verified" >> "$GITHUB_STEP_SUMMARY"
           echo "- Signing certificate SHA-256: $CERT_SHA" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Install note: uninstall the older APK before installing this clean-install build" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Install note: signed with fixed Crossover Edge debug certificate ($CERT_SHA) so future builds update in-place (clean install needed once if moving from a differently signed build)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload phone-installable APK
         uses: actions/upload-artifact@v7
@@ -225,5 +232,5 @@ jobs:
           gh release create "build-${{ github.run_number }}" "dist/CrossoverEdge.apk#CrossoverEdge.apk" \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Crossover Edge build ${{ github.run_number }}" \
-            --notes "Debug APK from workflow run ${{ github.run_number }}. App ID, increasing version code and APK signature are verified. Uninstall the previous APK before installing this clean-install build." \
+            --notes "Debug APK from workflow run ${{ github.run_number }}. App ID, increasing version code and stable APK signature are verified. Future builds using this keystore will update in-place (clean install once if upgrading from an older random-key build)." \
             --prerelease
