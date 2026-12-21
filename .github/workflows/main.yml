@@ -1,4 +1,4 @@
-name: Crossover Edge - HALT Rolling & UI Polish
+name: Crossover Edge - Trade Journal, Report & Excel Export
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-HALT-Rolling-UI-Source.zip'
+      - 'CrossoverEdge-Journal-Report-Source.zip'
 
 permissions:
   contents: write
@@ -28,19 +28,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-HALT-Rolling-UI-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-Journal-Report-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "e28efd1d918efeee71fb1063ac9eec32fb9aa9603c31282585d971f1f8653541  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "bfe06a6d5f0e0ea2b746a59aa1a11bb09999968ad5a27e6a6b32d1b3d9e2e660  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-HALT-Rolling-UI-Source.zip").read_bytes()
-          expected = "e28efd1d918efeee71fb1063ac9eec32fb9aa9603c31282585d971f1f8653541"
+          archive = pathlib.Path("CrossoverEdge-Journal-Report-Source.zip").read_bytes()
+          expected = "bfe06a6d5f0e0ea2b746a59aa1a11bb09999968ad5a27e6a6b32d1b3d9e2e660"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
           zf = zipfile.ZipFile(io.BytesIO(archive))
           names = zf.namelist()
-          if len(names) != 68 or len(names) != len(set(names)):
+          if len(names) != 73 or len(names) != len(set(names)):
               raise SystemExit(f"Unexpected source file inventory: {len(names)} files")
           for name in names:
               p = pathlib.PurePosixPath(name)
@@ -56,6 +56,10 @@ jobs:
               "app/src/test/java/com/cryptoalertengine/trading/TradingDisplayTest.kt",
               "app/src/main/java/com/cryptoalertengine/engine/PauseTradeRules.kt",
               "app/src/test/java/com/cryptoalertengine/engine/PauseTradeRulesTest.kt",
+              "app/src/main/java/com/cryptoalertengine/trading/TradeJournalModels.kt",
+              "app/src/main/java/com/cryptoalertengine/trading/TradeJournalStore.kt",
+              "app/src/main/java/com/cryptoalertengine/trading/XlsxWorkbookWriter.kt",
+              "app/src/test/java/com/cryptoalertengine/trading/TradeJournalReportTest.kt",
           }
           missing = required.difference(names)
           if missing:
@@ -67,8 +71,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 237:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 237)")
+          if test_count != 240:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 240)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
