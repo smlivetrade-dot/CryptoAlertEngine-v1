@@ -30,11 +30,11 @@ jobs:
           set -euo pipefail
           SOURCE_ARCHIVE="CrossoverEdge-Journal-Report-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "bfe06a6d5f0e0ea2b746a59aa1a11bb09999968ad5a27e6a6b32d1b3d9e2e660  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "820e8c7f93526f5fe1bdf4dd1fbe6d0a380446d90d37c33ff0a49fb8fde81c4b  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
           archive = pathlib.Path("CrossoverEdge-Journal-Report-Source.zip").read_bytes()
-          expected = "bfe06a6d5f0e0ea2b746a59aa1a11bb09999968ad5a27e6a6b32d1b3d9e2e660"
+          expected = "820e8c7f93526f5fe1bdf4dd1fbe6d0a380446d90d37c33ff0a49fb8fde81c4b"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
