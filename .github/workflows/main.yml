@@ -1,4 +1,4 @@
-name: Crossover Edge - End HALT on 2x Band Losing SL
+name: Crossover Edge - Account Funds & Session PnL Fix
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-EndHaltBand2xSl-Source.zip'
+      - 'CrossoverEdge-AccountFundsFix-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-EndHaltBand2xSl-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-AccountFundsFix-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "0a21e809b41ded15269e291d3edb30b083c13348f1e2744a2b15c4f53a2c0515  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "f1d615178aca36eee64a91da6b8acf949bb0c200e74be0d484fe103fa76fdaf1  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-EndHaltBand2xSl-Source.zip").read_bytes()
-          expected = "0a21e809b41ded15269e291d3edb30b083c13348f1e2744a2b15c4f53a2c0515"
+          archive = pathlib.Path("CrossoverEdge-AccountFundsFix-Source.zip").read_bytes()
+          expected = "f1d615178aca36eee64a91da6b8acf949bb0c200e74be0d484fe103fa76fdaf1"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -74,8 +74,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 259:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 259)")
+          if test_count != 261:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 261)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
