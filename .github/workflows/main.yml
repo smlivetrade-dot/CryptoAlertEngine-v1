@@ -1,4 +1,4 @@
-name: Crossover Edge - Overall Balance-Delta PnL from Start
+name: Crossover Edge - Band 1x SL Lock & 2x HALT Reset Fix
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main.yml'
-      - 'CrossoverEdge-OverallBaselinePnl-Source.zip'
+      - 'CrossoverEdge-BandExitHaltResetFix-Source.zip'
 
 permissions:
   contents: write
@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ARCHIVE="CrossoverEdge-OverallBaselinePnl-Source.zip"
+          SOURCE_ARCHIVE="CrossoverEdge-BandExitHaltResetFix-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "3e775ca9fa4de8a14dff7259205b43ea1bd6bb0332a15853e7767cfbdb011708  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "853ee99a16ea6f290b7fadf51b01498286493871713ededd0115b14d862f19f0  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
-          archive = pathlib.Path("CrossoverEdge-OverallBaselinePnl-Source.zip").read_bytes()
-          expected = "3e775ca9fa4de8a14dff7259205b43ea1bd6bb0332a15853e7767cfbdb011708"
+          archive = pathlib.Path("CrossoverEdge-BandExitHaltResetFix-Source.zip").read_bytes()
+          expected = "853ee99a16ea6f290b7fadf51b01498286493871713ededd0115b14d862f19f0"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
@@ -74,8 +74,8 @@ jobs:
               raise SystemExit("Missing increasing versionCode required for in-place app updates")
           tests = [n for n in names if n.startswith("app/src/test/") and n.endswith("Test.kt")]
           test_count = sum(zf.read(n).decode().count("@Test") for n in tests)
-          if test_count != 262:
-              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 262)")
+          if test_count != 265:
+              raise SystemExit(f"Unexpected unit-test inventory: {test_count} (expected 265)")
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
           for rel in (".gitignore", "LICENSE", "README.md", "app", "build", ".gradle", "gradle",
                       "build.gradle.kts", "gradle.properties", "settings.gradle.kts"):
