@@ -30,11 +30,11 @@ jobs:
           set -euo pipefail
           SOURCE_ARCHIVE="CrossoverEdge-PauseAfterExitFix-Source.zip"
           test -s "$SOURCE_ARCHIVE"
-          echo "8b3836058ca32782855c08f7e143dcc84fe5642d97e1dc1e39c1185a996ff491  $SOURCE_ARCHIVE" | sha256sum -c -
+          echo "394c7e8e8840867a8a2db198b72094a5523e4a963a05fda609fcb0b2ab34172e  $SOURCE_ARCHIVE" | sha256sum -c -
           python3 - <<'PYCODE'
           import hashlib, io, os, pathlib, shutil, zipfile
           archive = pathlib.Path("CrossoverEdge-PauseAfterExitFix-Source.zip").read_bytes()
-          expected = "8b3836058ca32782855c08f7e143dcc84fe5642d97e1dc1e39c1185a996ff491"
+          expected = "394c7e8e8840867a8a2db198b72094a5523e4a963a05fda609fcb0b2ab34172e"
           actual = hashlib.sha256(archive).hexdigest()
           if actual != expected:
               raise SystemExit(f"Source checksum mismatch: {actual} != {expected}")
